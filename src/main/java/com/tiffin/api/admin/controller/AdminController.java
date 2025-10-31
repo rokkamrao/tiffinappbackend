@@ -7,15 +7,11 @@ import com.tiffin.api.order.service.OrderService;
 import com.tiffin.api.order.dto.OrderDto;
 import com.tiffin.api.order.model.Order;
 import com.tiffin.api.order.model.OrderStatus;
-import com.tiffin.api.order.model.PaymentMethod;
 import com.tiffin.api.order.repository.OrderRepository;
 import com.tiffin.api.dish.repository.DishRepository;
 import com.tiffin.api.user.repository.UserRepository;
-import com.tiffin.api.user.model.User;
 import com.tiffin.api.subscription.repository.SubscriptionRepository;
-import com.tiffin.api.subscription.model.Subscription;
 import com.tiffin.api.subscription.model.SubscriptionStatus;
-import com.tiffin.api.subscription.model.SubscriptionPlan;
 import com.tiffin.api.user.model.Role;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -264,112 +260,7 @@ public class AdminController {
         }
     }
     
-    @PostMapping("/sample-data")
-    public ResponseEntity<Map<String, String>> createSampleData() {
-        log.info("Creating sample data for testing");
-        
-        try {
-            // Create sample users if they don't exist
-            createSampleUsers();
-            
-            // Create sample orders
-            createSampleOrders();
-            
-            // Create sample subscriptions
-            createSampleSubscriptions();
-            
-            return ResponseEntity.ok(Map.of("message", "Sample data created successfully"));
-            
-        } catch (Exception e) {
-            log.error("Error creating sample data", e);
-            return ResponseEntity.badRequest()
-                .body(Map.of("error", "Failed to create sample data: " + e.getMessage()));
-        }
-    }
-    
-    private void createSampleUsers() {
-        // Create sample customers if they don't exist
-        for (int i = 1; i <= 5; i++) {
-            String phone = "912345678" + String.format("%02d", i);
-            if (!userRepository.existsByPhone(phone)) {
-                User customer = User.builder()
-                    .name("Customer " + i)
-                    .phone(phone)
-                    .email("customer" + i + "@example.com")
-                    .password("password") // In real app, this would be encoded
-                    .role(Role.CUSTOMER)
-                    .isActive(true)
-                    .build();
-                userRepository.save(customer);
-                log.info("Created sample customer: {}", customer.getName());
-            }
-        }
-    }
-    
-    private void createSampleOrders() {
-        // Get sample customers
-        List<User> customers = userRepository.findByRole(Role.CUSTOMER, Pageable.unpaged()).getContent();
-        if (customers.isEmpty()) {
-            log.warn("No customers found to create sample orders");
-            return;
-        }
-        
-        // Create sample orders with different statuses
-        OrderStatus[] statuses = {OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.PREPARING, 
-                                 OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED};
-        
-        for (int i = 0; i < 10; i++) {
-            User customer = customers.get(i % customers.size());
-            OrderStatus status = statuses[i % statuses.length];
-            
-            Order order = Order.builder()
-                .user(customer)
-                .totalAmount(BigDecimal.valueOf(250 + (i * 50)))
-                .status(status)
-                .orderTime(LocalDateTime.now().minusHours(i))
-                .createdAt(LocalDateTime.now().minusHours(i))
-                .paymentMethod(PaymentMethod.UPI)
-                .paymentStatus("PAID")
-                .specialInstructions("Sample order " + (i + 1))
-                .build();
-            
-            orderRepository.save(order);
-            log.info("Created sample order {} with status {}", order.getId(), status);
-        }
-    }
-    
-    private void createSampleSubscriptions() {
-        // Get sample customers
-        List<User> customers = userRepository.findByRole(Role.CUSTOMER, Pageable.unpaged()).getContent();
-        if (customers.isEmpty()) {
-            return;
-        }
-        
-        // Create sample subscriptions
-        for (int i = 0; i < 3; i++) {
-            User customer = customers.get(i % customers.size());
-            
-            // Check if customer already has a subscription
-            if (subscriptionRepository.findByUserAndStatus(customer, SubscriptionStatus.ACTIVE).isPresent()) {
-                continue;
-            }
-            
-            Subscription subscription = Subscription.builder()
-                .user(customer)
-                .planType(SubscriptionPlan.MONTHLY)
-                .startDate(LocalDateTime.now().minusDays(i * 5))
-                .endDate(LocalDateTime.now().plusDays(30 - (i * 5)))
-                .mealsPerDay(2)
-                .mealsRemaining(20 - (i * 2))
-                .planPrice(BigDecimal.valueOf(1500 + (i * 500)))
-                .isActive(true)
-                .status(SubscriptionStatus.ACTIVE)
-                .build();
-                
-            subscriptionRepository.save(subscription);
-            log.info("Created sample subscription for customer {}", customer.getName());
-        }
-    }
+
     
     // ============= USER MANAGEMENT ENDPOINTS =============
     
